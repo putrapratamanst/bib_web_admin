@@ -7,12 +7,20 @@ use App\Models\DebitNoteBilling;
 use App\Models\Cashout;
 use App\Models\CreditNote;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Yajra\DataTables\Facades\DataTables;
 
 class DebitNoteBillingController extends Controller
 {
     public function datatables(Request $request)
     {
+        $request->validate([
+            'status' => 'nullable|string',
+            'insurance_type' => 'nullable|integer|exists:contract_types,id',
+            'from_month' => 'nullable|date_format:Y-m',
+            'to_month' => 'nullable|date_format:Y-m',
+        ]);
+
         $query = DebitNoteBilling::with([
             'debitNote',
             'debitNote.contract',
@@ -21,7 +29,27 @@ class DebitNoteBillingController extends Controller
             'debitNote.billingAddress'
         ]);
 
-        return DataTables::of($query)
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($request->filled('insurance_type')) {
+            $query->whereHas('debitNote.contract', function ($query) use ($request) {
+                $query->where('contract_type_id', $request->input('insurance_type'));
+            });
+        }
+
+        if ($request->filled('from_month')) {
+            $query->whereDate('date', '>=', Carbon::createFromFormat('!Y-m', $request->input('from_month'))
+                ->startOfMonth()->toDateString());
+        }
+
+        if ($request->filled('to_month')) {
+            $query->whereDate('date', '<=', Carbon::createFromFormat('!Y-m', $request->input('to_month'))
+                ->endOfMonth()->toDateString());
+        }
+
+        $dataTable = DataTables::of($query)
             ->addColumn('number', function (DebitNoteBilling $billing) {
                 return $billing->billing_number ?? '-';
             })
@@ -61,8 +89,13 @@ class DebitNoteBillingController extends Controller
                     return '<span class="badge bg-secondary">Not Ready</span>';
                 }
             })
-            ->rawColumns(['action'])
-            ->make(true);
+            ->rawColumns(['action']);
+
+        if ($request->boolean('disable_pagination')) {
+            $dataTable->skipPaging();
+        }
+
+        return $dataTable->make(true);
     }
 
     public function select2(Request $request)

@@ -9,6 +9,7 @@ use App\Http\Resources\CreditNoteResource;
 use App\Models\CreditNote;
 use App\Models\DebitNoteBilling;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Yajra\DataTables\Facades\DataTables;
@@ -24,8 +25,12 @@ class CreditNoteController extends Controller
 
     public function datatables(Request $request)
     {
-        $dateFrom = $request->input('date_from', now()->startOfMonth()->toDateString());
-        $dateTo = $request->input('date_to', now()->endOfMonth()->toDateString());
+        $request->validate([
+            'from_month' => 'nullable|date_format:Y-m',
+            'to_month' => 'nullable|date_format:Y-m',
+        ]);
+        $dateFrom = $request->input('from_month', now()->format('Y-m'));
+        $dateTo = $request->input('to_month', now()->format('Y-m'));
 
         $query = CreditNote::with([
             'contract.contractType', 
@@ -33,8 +38,17 @@ class CreditNoteController extends Controller
             'contract.contact',
             'debitNote',
             'billing'
-        ])->whereBetween('date', [$dateFrom, $dateTo])
-            ->orderBy('created_at', 'desc');
+        ])->orderBy('created_at', 'desc');
+
+        if ($dateFrom) {
+            $query->whereDate('date', '>=', Carbon::createFromFormat('!Y-m', $dateFrom)
+                ->startOfMonth()->toDateString());
+        }
+
+        if ($dateTo) {
+            $query->whereDate('date', '<=', Carbon::createFromFormat('!Y-m', $dateTo)
+                ->endOfMonth()->toDateString());
+        }
 
         // Apply filters
         if ($request->filled('status')) {

@@ -9,6 +9,7 @@ use App\Models\AutoMobileUnit;
 use App\Models\Contract;
 use App\Models\PropertyUnit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Yajra\DataTables\Facades\DataTables;
 
 class ContractController extends Controller
@@ -23,9 +24,13 @@ class ContractController extends Controller
 
     public function datatables(Request $request)
     {
+        $filters = $request->validate([
+            'from_month' => 'nullable|date_format:Y-m',
+            'to_month' => 'nullable|date_format:Y-m',
+        ]);
         $query = Contract::with(['contact', 'billingAddress'])->orderBy('created_at', 'desc');
 
-        return DataTables::of($query)
+        $dataTable = DataTables::of($query)
             // ->orderColumn('created_at', function ($query, $order) {
             //     $query->orderBy('created_at', $order);
             // })
@@ -35,13 +40,21 @@ class ContractController extends Controller
             ->addColumn('insured_name', function (Contract $c) {
                 return $c->billingAddress ? $c->billingAddress->name : ($c->contact ? $c->contact->display_name : '-');
             })
-            ->filter(function ($query) use ($request) {
+            ->filter(function ($query) use ($request, $filters) {
                 if ($request->has('contract_type') && $request->contract_type != '') {
                     $query->where('contract_type_id', $request->contract_type);
                 }
 
                 if ($request->has('status') && $request->status != '') {
                     $query->where('approval_status', $request->status);
+                }
+
+                if (!empty($filters['from_month'])) {
+                    $query->where('created_at', '>=', Carbon::createFromFormat('!Y-m', $filters['from_month']));
+                }
+
+                if (!empty($filters['to_month'])) {
+                    $query->where('created_at', '<=', Carbon::createFromFormat('!Y-m', $filters['to_month'])->endOfMonth());
                 }
 
                 $searchValue = $request->get('search')['value'] ?? null;
@@ -58,8 +71,13 @@ class ContractController extends Controller
                           });
                     });
                 }
-            })
-            ->make(true);
+            });
+
+        if ($request->boolean('disable_pagination')) {
+            $dataTable->skipPaging();
+        }
+
+        return $dataTable->make(true);
     }
 
     public function select2(Request $request)

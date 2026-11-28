@@ -12,6 +12,38 @@
             </div>
         </div>
         <div class="card-body">
+            <div class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
+                <div class="col-6 col-lg-2">
+                    <label for="billing-status-filter" class="form-label small text-muted mb-1">Status</label>
+                    <select class="form-select form-select-sm" id="billing-status-filter">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="paid">Paid</option>
+                        <option value="posted">Posted</option>
+                    </select>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <label for="billing-insurance-type-filter" class="form-label small text-muted mb-1">Insurance Type</label>
+                    <select class="form-select form-select-sm" id="billing-insurance-type-filter">
+                        <option value="">All Types</option>
+                    </select>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <label for="billing-from-month-filter" class="form-label small text-muted mb-1">Period (From – To Month)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="month" class="form-control" id="billing-from-month-filter" lang="en-CA"
+                            value="{{ now()->format('Y-m') }}">
+                        <span class="input-group-text">–</span>
+                        <input type="month" class="form-control" id="billing-to-month-filter" lang="en-CA"
+                            value="{{ now()->format('Y-m') }}">
+                    </div>
+                </div>
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
+                </div>
+            </div>
             <table class="table table-new table-hover table-striped table-bordered" id="billing-table">
                 <thead class="table-header">
                     <tr>
@@ -42,8 +74,16 @@
         var table = $('#billing-table').DataTable({
             processing: true,
             serverSide: true,
+            paging: false,
             ajax: {
                 url: "{{ route('api.billings.datatables') }}",
+                data: function(d) {
+                    d.disable_pagination = true;
+                    d.status = $('#billing-status-filter').val();
+                    d.insurance_type = $('#billing-insurance-type-filter').val();
+                    d.from_month = $('#billing-from-month-filter').val();
+                    d.to_month = $('#billing-to-month-filter').val();
+                }
             },
             columns: [
                 {
@@ -100,6 +140,32 @@
                 //     }
                 // }
             ]
+        });
+
+        $.ajax({
+            url: "{{ route('api.contract-types.index') }}",
+            method: 'GET',
+            success: function(contractTypes) {
+                contractTypes.forEach(function(type) {
+                    $('#billing-insurance-type-filter').append(
+                        $('<option>', { value: type.id, text: type.name })
+                    );
+                });
+            },
+            error: function() {
+                console.error('Failed to load insurance types for billing filter.');
+            }
+        });
+
+        $('#billing-status-filter, #billing-insurance-type-filter, #billing-from-month-filter, #billing-to-month-filter')
+            .on('change', function() {
+                table.ajax.reload();
+            });
+
+        $('#btn-reset-filter').on('click', function() {
+            $('#billing-status-filter, #billing-insurance-type-filter').val('');
+            $('#billing-from-month-filter, #billing-to-month-filter').val("{{ now()->format('Y-m') }}");
+            table.ajax.reload();
         });
 
         function updatePrintSelectedState() {

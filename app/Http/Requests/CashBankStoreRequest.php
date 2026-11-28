@@ -30,6 +30,8 @@ class CashBankStoreRequest extends FormRequest
             'chart_of_account_id' => 'required|exists:chart_of_accounts,id',
             'contra_account_id' => 'nullable|required_if:transaction_type,bank_to_account|exists:chart_of_accounts,id',
             'amount' => 'required|numeric',
+            'currency_code' => 'nullable|in:IDR,USD',
+            'exchange_rate' => 'nullable|numeric|min:0',
             'description' => 'nullable|max:255',
             'reference' => 'nullable|max:50',
             'status' => 'required|in:draft,approved,rejected',

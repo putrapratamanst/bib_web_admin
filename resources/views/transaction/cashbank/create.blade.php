@@ -83,7 +83,7 @@
                         <div class="mb-3">
                             <label for="exchange_rate" class="form-label">Exchange Rate</label>
                             <div class="input-group">
-                                <span class="input-group-text" style="font-size: 14px;">IDR</span>
+                                <span class="input-group-text currency-label" style="font-size: 14px;">IDR</span>
                                 <input type="text" name="exchange_rate" id="exchange_rate" class="form-control autonumeric" />
                             </div>
                         </div>
@@ -92,7 +92,7 @@
                         <div class="mb-3">
                             <label for="amount" class="form-label">Amount<sup class="text-danger">*</sup></label>
                             <div class="input-group">
-                                <span class="input-group-text" style="font-size: 14px;">IDR</span>
+                                <span class="input-group-text currency-label" style="font-size: 14px;">IDR</span>
                                 <input type="text" name="amount" id="amount" class="form-control autonumeric" required />
                             </div>
                         </div>
@@ -236,6 +236,13 @@
                 },
                 minimumInputLength: 2,
             },
+        });
+
+        // Accounts named "... USD" are foreign-currency accounts
+        $('#chart_of_account_id').on('select2:select', function(e) {
+            var currency = /\bUSD\b/i.test(e.params.data.text || '') ? 'USD' : 'IDR';
+            $('#currency_code').val(currency);
+            $('.currency-label').text(currency);
         });
 
         $('#contra_account_id').select2({

@@ -77,6 +77,8 @@ class CashBankController extends Controller
                 'chart_of_account_id' => $data['chart_of_account_id'],
                 'contra_account_id' => $data['contra_account_id'] ?? null,
                 'amount' => $data['amount'],
+                'currency_code' => $data['currency_code'] ?? 'IDR',
+                'exchange_rate' => $data['exchange_rate'] ?? 1,
                 'description' => $data['description'],
                 'status' => $data['status'],
                 // 'created_by' => auth()->id()
@@ -116,6 +118,8 @@ class CashBankController extends Controller
                 'chart_of_account_id' => $data['chart_of_account_id'],
                 'contra_account_id' => $data['contra_account_id'] ?? null,
                 'amount' => $data['amount'],
+                'currency_code' => $data['currency_code'] ?? 'IDR',
+                'exchange_rate' => $data['exchange_rate'] ?? 1,
                 'description' => $data['description'],
                 'status' => $data['status'],
                 // 'updated_by' => auth()->id()

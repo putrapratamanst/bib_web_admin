@@ -15,11 +15,11 @@
         </div>
         <div class="card-body" style="background-color: #f8fafc; border-bottom: 1px solid #cbd5e1;">
             <div>
-                <div class="row">
-                    <div class="col-lg-3 col-md-4">
+                <div class="row g-2 align-items-end p-3 rounded border bg-white mx-0">
+                    <div class="col-6 col-lg-3">
                         <div class="mb-0">
-                            <label for="contract_type" class="form-label">Placing Type</label>
-                            <select name="contract_type" id="contract_type" class="form-control select2">
+                            <label for="contract_type" class="form-label small text-muted mb-1">Placing Type</label>
+                            <select name="contract_type" id="contract_type" class="form-select form-select-sm">
                                 <option value="">All</option>
                                 @foreach($contractTypes as $contractType)
                                 <option value="{{ $contractType->id }}">{{ $contractType->name }}</option>
@@ -27,17 +27,30 @@
                             </select>
                         </div>
                     </div>
-                        <div class="col-lg-3 col-md-4">
-                            <div class="mb-0">
-                                <label for="status" class="form-label">Status</label>
-                                <select name="status" id="status" class="form-control select2">
-                                    <option value="">All</option>
-                                    <option value="approved">Approved</option>
-                                    <option value="pending">Pending</option>
-                                    <option value="rejected">Rejected</option>
-                                </select>
-                            </div>
+                    <div class="col-6 col-lg-2">
+                        <div class="mb-0">
+                            <label for="status" class="form-label small text-muted mb-1">Status</label>
+                            <select name="status" id="status" class="form-select form-select-sm">
+                                <option value="">All</option>
+                                <option value="approved">Approved</option>
+                                <option value="pending">Pending</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
                         </div>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <label for="from_month" class="form-label small text-muted mb-1">Period (From – To Month)</label>
+                        <div class="input-group input-group-sm">
+                            <input type="month" name="from_month" id="from_month" class="form-control" lang="en-CA"
+                                value="{{ now()->format('Y-m') }}">
+                            <span class="input-group-text">–</span>
+                            <input type="month" name="to_month" id="to_month" class="form-control" lang="en-CA"
+                                value="{{ now()->format('Y-m') }}">
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-2 d-grid">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -68,11 +81,15 @@
         var table = $('#contract-table').DataTable({
             processing: true,
             serverSide: true,
+            paging: false,
             ajax: {
                 url: "{{ route('api.contracts.datatables') }}",
                 data: function(d) {
+                    d.disable_pagination = true;
                     d.contract_type = $('#contract_type').val();
-                        d.status = $('#status').val();
+                    d.status = $('#status').val();
+                    d.from_month = $('#from_month').val();
+                    d.to_month = $('#to_month').val();
                 },
             },
             columns: [{
@@ -153,13 +170,25 @@
             ]
         });
 
-        $('#contract_type').on('change', function() {
+        $('#contract_type, #status, #from_month, #to_month').on('change', function() {
+            var fromMonth = $('#from_month')[0];
+            var toMonth = $('#to_month')[0];
+            if (!fromMonth.checkValidity()) {
+                fromMonth.reportValidity();
+                return;
+            }
+            if (!toMonth.checkValidity()) {
+                toMonth.reportValidity();
+                return;
+            }
             table.draw();
         });
 
-            $('#status').on('change', function() {
-                table.draw();
-            });
+        $('#btn-reset-filter').on('click', function() {
+            $('#contract_type, #status').val('');
+            $('#from_month, #to_month').val("{{ now()->format('Y-m') }}");
+            table.draw();
+        });
     });
 </script>
 @endpush

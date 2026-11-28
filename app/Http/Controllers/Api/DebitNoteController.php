@@ -9,6 +9,7 @@ use App\Models\Contract;
 use App\Models\DebitNote;
 use App\Models\DebitNoteDetail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,12 +27,23 @@ class DebitNoteController extends Controller
 
     public function datatables(Request $request)
     {
-        $dateFrom = $request->input('date_from', now()->startOfMonth()->toDateString());
-        $dateTo = $request->input('date_to', now()->endOfMonth()->toDateString());
+        $request->validate([
+            'from_month' => 'nullable|date_format:Y-m',
+            'to_month' => 'nullable|date_format:Y-m',
+        ]);
+        $dateFrom = $request->input('from_month', now()->format('Y-m'));
+        $dateTo = $request->input('to_month', now()->format('Y-m'));
 
         $query = DebitNote::with(['contract.contractType', 'contract.billingAddress', 'contract.contact'])
-            ->whereBetween('date', [$dateFrom, $dateTo])
             ->orderBy('created_at', 'desc');
+
+        if ($dateFrom) {
+            $query->whereDate('date', '>=', Carbon::createFromFormat('!Y-m', $dateFrom)->startOfMonth()->toDateString());
+        }
+
+        if ($dateTo) {
+            $query->whereDate('date', '<=', Carbon::createFromFormat('!Y-m', $dateTo)->endOfMonth()->toDateString());
+        }
 
         // Apply filters
         if ($request->filled('status')) {
