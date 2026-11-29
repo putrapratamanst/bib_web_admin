@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ContractStoreRequest;
 use App\Http\Resources\ContractResource;
 use App\Models\AutoMobileUnit;
+use App\Models\Cashout;
 use App\Models\Contract;
+use App\Models\CreditNote;
 use App\Models\PropertyUnit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -410,6 +412,7 @@ class ContractController extends Controller
             }
             
             $contract->update($updateData);
+            $this->syncDebitNoteInstallments($contract, (int) $data['installment_count']);
 
             // Delete existing details and recreate
             $contract->details()->delete();
@@ -449,6 +452,54 @@ class ContractController extends Controller
             return response()->json([
                 'message' => $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Make each debit note's billing count follow the contract's installment count, regardless of
+     * debit note or billing status. Existing billings are kept (amounts/dates are adjusted later in
+     * the edit-billings form); missing ones are appended as pending billings with amount 0, and
+     * surplus ones are removed from the end unless they have a payment allocation, credit note or cashout.
+     */
+    private function syncDebitNoteInstallments(Contract $contract, int $installmentCount): void
+    {
+        foreach ($contract->debitNotes as $debitNote) {
+            $debitNote->update(['installment' => $installmentCount]);
+
+            if ($installmentCount < 1) {
+                continue;
+            }
+
+            $billings = $debitNote->debitNoteBillings()->orderBy('due_date')->orderBy('created_at')->get();
+            if ($billings->isEmpty()) {
+                continue; // billings are generated from the create-billing form
+            }
+
+            foreach ($billings->slice($installmentCount)->reverse() as $surplus) {
+                $isUsed = $surplus->paymentAllocations()->exists()
+                    || CreditNote::where('billing_id', $surplus->id)->exists()
+                    || Cashout::where('debit_note_billing_id', $surplus->id)->exists();
+
+                if (!$isUsed) {
+                    $surplus->delete();
+                }
+            }
+
+            $last = $billings->last();
+            $baseNumber = preg_replace('/-INST\d+$/i', '', $billings->first()->billing_number);
+
+            for ($i = $billings->count() + 1; $i <= $installmentCount; $i++) {
+                $date = $last->date->copy()->addMonth();
+                $dueDate = $last->due_date->copy()->addMonth();
+
+                $last = $debitNote->debitNoteBillings()->create([
+                    'billing_number' => "{$baseNumber}-INST{$i}",
+                    'date' => $date,
+                    'due_date' => $dueDate,
+                    'amount' => 0,
+                    'status' => 'pending',
+                ]);
+            }
         }
     }
 
