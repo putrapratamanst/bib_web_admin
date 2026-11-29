@@ -37,6 +37,9 @@
             columns: [
                 { data: 'number', name: 'number', 
                     render: function(data, type, row) {
+                        if (row.is_advance) {
+                            return '<a href="{{ route("transaction.advances.index") }}/' + row.advance_id + '">' + data + '</a>';
+                        }
                         if (row.has_advance) {
                             return '<span class="text-muted">' + data + '</span>';
                         }
@@ -73,6 +76,9 @@
                     orderable: false,
                     searchable: false,
                     render: function(data, type, row) {
+                        if (row.is_advance) {
+                            return '<span class="badge bg-info text-dark"><i class="bi bi-cash-coin"></i> Advance Payment</span>';
+                        }
                         if (data) {
                             return '<span class="badge bg-warning text-dark"><i class="bi bi-lock-fill"></i> Advance Applied</span>';
                         }
@@ -98,7 +104,9 @@
                 }
             ],
             rowCallback: function(row, data) {
-                if (data.has_advance) {
+                if (data.is_advance) {
+                    $(row).addClass('table-info');
+                } else if (data.has_advance) {
                     $(row).addClass('table-warning');
                 } else if (data.is_fully_allocated) {
                     $(row).addClass('table-secondary');

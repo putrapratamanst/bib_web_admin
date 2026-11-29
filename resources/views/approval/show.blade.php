@@ -29,6 +29,8 @@
                             'Coverage Amount' => $contract->coverage_amount_formatted,
                             'Gross Premium' => $contract->gross_premium_formatted,
                             'Discount' => $contract->discount_formatted,
+                            'Policy Number' => $contract->policy_number,
+                            'Policy Fee' => number_format((float) $contract->policy_fee, 2, '.', ','),
                             'Stamp Fee' => $contract->stamp_fee_formatted,
                             'Net Premium' => $contract->amount_formatted,
                             'Installments' => $contract->installment_count,

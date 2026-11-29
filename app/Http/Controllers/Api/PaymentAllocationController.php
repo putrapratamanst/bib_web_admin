@@ -37,40 +37,101 @@ class PaymentAllocationController extends Controller
 
     public function datatables()
     {
-        $query = CashBank::with('contact', 'chartOfAccount')
-            // ->where('status', '!=', 'approved') // Filter out approved status
+        // Cash banks and posted advances are listed together; an advance row carries its own amount/balance.
+        $cashBanks = CashBank::query()
+            ->leftJoin('contacts', 'contacts.id', '=', 'cash_banks.contact_id')
+            ->select([
+                'cash_banks.id as id',
+                DB::raw("'cash_bank' as source"),
+                DB::raw('NULL as advance_id'),
+                'cash_banks.number as number',
+                'cash_banks.type as type',
+                'contacts.display_name as contact_name',
+                'cash_banks.date as date',
+                'cash_banks.currency_code as currency_code',
+                'cash_banks.amount as amount',
+                'cash_banks.created_at as created_at',
+            ])
+            ->toBase();
+
+        $advances = PaymentAllocation::query()
+            ->join('cash_banks', 'cash_banks.id', '=', 'payment_allocations.cash_bank_id')
+            ->leftJoin('contacts', 'contacts.id', '=', 'cash_banks.contact_id')
+            ->where('payment_allocations.type', 'advance')
+            ->whereNull('payment_allocations.debit_note_id')
+            ->where('payment_allocations.status', 'posted')
+            ->select([
+                'cash_banks.id as id',
+                DB::raw("'advance' as source"),
+                'payment_allocations.id as advance_id',
+                'cash_banks.number as number',
+                'cash_banks.type as type',
+                'contacts.display_name as contact_name',
+                'cash_banks.date as date',
+                'cash_banks.currency_code as currency_code',
+                'payment_allocations.allocation as amount',
+                'payment_allocations.created_at as created_at',
+            ])
+            ->distinct()
+            ->toBase();
+
+        $query = DB::query()
+            ->fromSub($cashBanks->unionAll($advances), 'rows')
             ->orderBy('created_at', 'desc');
 
-        return DataTables::eloquent($query)
-            ->addColumn('contact_name', function (CashBank $cashBank) {
-                return $cashBank->contact->display_name;
+        return DataTables::query($query)
+            ->addColumn('display_date', function ($row) {
+                return date('d M Y', strtotime($row->date));
             })
-            ->addColumn('available_for_allocation', function (CashBank $cashBank) {
-                return $cashBank->available_for_allocation;
+            ->addColumn('display_amount', function ($row) {
+                return number_format($row->amount, 2, '.', ',');
             })
-            ->addColumn('available_for_allocation_formatted', function (CashBank $cashBank) {
-                return $cashBank->available_for_allocation_formatted;
+            ->addColumn('is_advance', function ($row) {
+                return $row->source === 'advance';
             })
-            ->addColumn('is_fully_allocated', function (CashBank $cashBank) {
-                return $cashBank->available_for_allocation <= 0;
+            ->addColumn('available_for_allocation', function ($row) {
+                return $this->rowAvailable($row);
             })
-            ->addColumn('has_advance', function (CashBank $cashBank) {
-                return $cashBank->paymentAllocations()
-                    ->where('type', 'advance')
-                    ->where('status', 'posted')
-                    ->exists();
+            ->addColumn('available_for_allocation_formatted', function ($row) {
+                return number_format($this->rowAvailable($row), 2, ',', '.');
             })
-            ->addColumn('has_posted_allocation', function (CashBank $cashBank) {
-                return $cashBank->paymentAllocations()
-                    ->where('status', 'posted')
-                    ->exists();
+            ->addColumn('is_fully_allocated', function ($row) {
+                return $this->rowAvailable($row) <= 0;
             })
-            ->filterColumn('contact_name', function ($query, $keyword) {
-                $query->whereHas('contact', function ($query) use ($keyword) {
-                    $query->where('display_name', 'like', "%$keyword%");
-                });
+            ->addColumn('has_advance', function ($row) {
+                return $row->source === 'cash_bank'
+                    && PaymentAllocation::where('cash_bank_id', $row->id)
+                        ->where('type', 'advance')
+                        ->where('status', 'posted')
+                        ->exists();
+            })
+            ->addColumn('has_posted_allocation', function ($row) {
+                return $row->source === 'cash_bank'
+                    && PaymentAllocation::where('cash_bank_id', $row->id)
+                        ->where('status', 'posted')
+                        ->exists();
             })
             ->make(true);
+    }
+
+    private function rowAvailable($row): float
+    {
+        if ($row->source === 'advance') {
+            // Refunds are stored as negative rows tagged with "Advance ID: {id}".
+            $refunded = abs((float) PaymentAllocation::where('type', 'refund')
+                ->where('cash_bank_id', $row->id)
+                ->where('status', 'posted')
+                ->where('description', 'like', "%Advance ID: {$row->advance_id}%")
+                ->sum('allocation'));
+
+            return round((float) $row->amount - $refunded, 2);
+        }
+
+        $allocated = PaymentAllocation::where('cash_bank_id', $row->id)
+            ->where('status', 'posted')
+            ->sum('allocation');
+
+        return (float) $row->amount - $allocated;
     }
 
     public function store(PaymentAllocationStoreRequest $request)
