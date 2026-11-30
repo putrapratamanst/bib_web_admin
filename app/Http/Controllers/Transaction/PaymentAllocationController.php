@@ -106,8 +106,9 @@ class PaymentAllocationController extends Controller
                 'cashouts' => collect([])
             ]);
         } else {
-            // Type is 'pay' - get cashouts
+            // Type is 'pay' - get cashouts (hutang asuransi) of the insurance linked to this cash bank
             $cashouts = Cashout::with(['insurance', 'debitNote', 'debitNoteBilling'])
+                ->where('insurance_id', $cashBank->contact_id)
                 ->where(function ($query) use ($cashBank) {
                     $query->where('status', 'pending')
                         ->orWhere(function ($query) use ($cashBank) {
