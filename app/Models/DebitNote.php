@@ -54,6 +54,11 @@ class DebitNote extends Model
         'approved_at' => 'datetime',
     ];
 
+    public function getInstallmentAttribute($value): int
+    {
+        return max(1, (int) $value);
+    }
+
     protected $appends = [
         'date_formatted',
         'due_date_formatted',

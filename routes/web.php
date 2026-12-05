@@ -32,6 +32,7 @@ Route::middleware(['auth'])->group(function () {
     // Contact Group
     Route::get('/contact-groups', [\App\Http\Controllers\Master\ContactGroupController::class, 'index'])->name('master.contact-groups.index');
     Route::get('/contact-groups/create', [\App\Http\Controllers\Master\ContactGroupController::class, 'create'])->name('master.contact-groups.create');
+    Route::get('/contact-groups/{id}/edit', [\App\Http\Controllers\Master\ContactGroupController::class, 'edit'])->name('master.contact-groups.edit');
 
     // Contact
     Route::get('/contacts', [\App\Http\Controllers\Master\ContactController::class, 'index'])->name('master.contacts.index');
@@ -56,6 +57,8 @@ Route::middleware(['auth'])->group(function () {
 // route group transaction
 Route::prefix('transaction')->group(function () {
     Route::get('/cash-banks', [\App\Http\Controllers\Transaction\CashBankController::class, 'index'])->name('transaction.cash-banks.index');
+    Route::post('/cash-banks/import/preview', [\App\Http\Controllers\Transaction\CashBankController::class, 'importPreview'])->name('transaction.cash-banks.import-preview');
+    Route::post('/cash-banks/import', [\App\Http\Controllers\Transaction\CashBankController::class, 'import'])->name('transaction.cash-banks.import');
     Route::get('/cash-banks/create', [\App\Http\Controllers\Transaction\CashBankController::class, 'create'])->name('transaction.cash-banks.create');
     Route::get('/cash-banks/{id}', [\App\Http\Controllers\Transaction\CashBankController::class, 'show'])->name('transaction.cash-banks.show');
     Route::get('/cash-banks/{id}/edit', [\App\Http\Controllers\Transaction\CashBankController::class, 'edit'])->name('transaction.cash-banks.edit');

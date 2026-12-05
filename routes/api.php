@@ -32,6 +32,8 @@ Route::get('/contact-group', [\App\Http\Controllers\Api\ContactGroupController::
 Route::get('/contact-group/datatables', [\App\Http\Controllers\Api\ContactGroupController::class, 'datatables'])->name('api.contact-groups.datatables');
 Route::get('/contact-group/select2', [\App\Http\Controllers\Api\ContactGroupController::class, 'select2'])->name('api.contact-groups.select2');
 Route::post('/contact-group', [\App\Http\Controllers\Api\ContactGroupController::class, 'store'])->name('api.contact-groups.store');
+Route::put('/contact-group/{id}', [\App\Http\Controllers\Api\ContactGroupController::class, 'update'])->name('api.contact-groups.update');
+Route::delete('/contact-group/{id}', [\App\Http\Controllers\Api\ContactGroupController::class, 'destroy'])->name('api.contact-groups.destroy');
 
 // Contact
 Route::get('/contact', [\App\Http\Controllers\Api\ContactController::class, 'index'])->name('api.contacts.index');

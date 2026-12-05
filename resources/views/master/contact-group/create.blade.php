@@ -19,7 +19,7 @@
                 <div class="row">
                     <div class="col-md-6 col-lg-4">
                         <div class="mb-3">
-                            <label for="description" class="form-label">Description<sup class="text-danger">*</sup></label>
+                            <label for="description" class="form-label">Description</label>
                             <textarea class="form-control" id="description" name="description" rows="3"></textarea>
                         </div>
                     </div>

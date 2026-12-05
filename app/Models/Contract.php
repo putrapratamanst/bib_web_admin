@@ -51,6 +51,11 @@ class Contract extends Model
         'documents' => 'json',
     ];
 
+    public function getInstallmentCountAttribute($value): int
+    {
+        return max(1, (int) $value);
+    }
+
     protected $appends = [
         // merge period_start and period_end to period
         'period',

@@ -243,7 +243,7 @@
                         <label for="installment_count" class="form-label">Installment Count</label>
                         <div class="mb-3">
                             <select name="installment_count" id="installment_count" class="form-select">
-                                @for($i = 0; $i <= 12; $i++)
+                                @for($i = 1; $i <= 12; $i++)
                                     <option value="{{ $i }}">{{ $i }}</option>
                                     @endfor
                             </select>

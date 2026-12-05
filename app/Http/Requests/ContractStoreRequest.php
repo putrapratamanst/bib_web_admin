@@ -54,7 +54,7 @@ class ContractStoreRequest extends FormRequest
             'stamp_fee' => 'required|numeric',
             // 'amount' => 'required|numeric',
             'memo' => 'nullable',
-            'installment_count' => 'nullable|numeric',
+            'installment_count' => 'required|integer|min:1',
             'details' => 'required|array',
             'details.*.insurance_id' => 'required|exists:contacts,id',
             'details.*.description' => 'nullable',
@@ -66,6 +66,15 @@ class ContractStoreRequest extends FormRequest
             'endorsements.*.contract_reference_id' => 'nullable|exists:contracts,id',
             'endorsements.*.endorsement_number' => 'nullable|string|max:100',
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $installmentCount = $this->input('installment_count');
+
+        if (is_numeric($installmentCount) && (float) $installmentCount === 0.0) {
+            $this->merge(['installment_count' => 1]);
+        }
     }
 
     // messages
@@ -102,7 +111,9 @@ class ContractStoreRequest extends FormRequest
             'amount.required' => 'Amount is required',
             'amount.numeric' => 'Amount must be a number',
             'memo.max' => 'Memo must not be greater than 255 characters',
-            'installment_count.numeric' => 'Installment count must be a number',
+            'installment_count.required' => 'Installment count is required',
+            'installment_count.integer' => 'Installment count must be a whole number',
+            'installment_count.min' => 'Installment count must be at least 1',
             'details.required' => 'Details is required',
             'details.array' => 'Details must be an array',
             'details.*.insurance_id.required' => 'Insurance is required',
