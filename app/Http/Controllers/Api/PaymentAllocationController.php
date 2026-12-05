@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CashBankStoreRequest;
 use App\Http\Requests\PaymentAllocationStoreRequest;
@@ -19,6 +20,8 @@ use Yajra\DataTables\Facades\DataTables;
 
 class PaymentAllocationController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function index()
     {
         $q = request('q');
@@ -35,8 +38,13 @@ class PaymentAllocationController extends Controller
         return CashBankResource::collection($cashBanks);
     }
 
-    public function datatables()
+    public function datatables(Request $request)
     {
+        $this->validateMonthRange($request, [
+            'type' => 'nullable|in:receive,pay',
+            'currency_code' => 'nullable|string|max:3',
+        ]);
+
         // Cash banks and posted advances are listed together; an advance row carries its own amount/balance.
         $cashBanks = CashBank::query()
             ->leftJoin('contacts', 'contacts.id', '=', 'cash_banks.contact_id')
@@ -77,7 +85,10 @@ class PaymentAllocationController extends Controller
 
         $query = DB::query()
             ->fromSub($cashBanks->unionAll($advances), 'rows')
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->input('type')))
+            ->when($request->filled('currency_code'), fn ($q) => $q->where('currency_code', $request->input('currency_code')))
             ->orderBy('created_at', 'desc');
+        $this->applyMonthRange($query, $request, 'date');
 
         return DataTables::query($query)
             ->addColumn('display_date', function ($row) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Controllers\Controller;
 use App\Models\Cashout;
 use App\Models\DebitNote;
@@ -11,6 +12,8 @@ use Yajra\DataTables\Facades\DataTables;
 
 class CashoutController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function index()
     {
         $cashouts = Cashout::with(['debitNote', 'insurance'])
@@ -24,9 +27,17 @@ class CashoutController extends Controller
 
     public function datatables(Request $request)
     {
+        $this->validateMonthRange($request, [
+            'status' => 'nullable|in:pending,paid,cancelled',
+            'currency_code' => 'nullable|string|max:3',
+        ]);
+
         $query = Cashout::with(['debitNote.contract.contact', 'insurance'])
+            ->when($request->filled('status'), fn ($q) => $q->where('cashouts.status', $request->input('status')))
+            ->when($request->filled('currency_code'), fn ($q) => $q->where('cashouts.currency_code', $request->input('currency_code')))
             ->orderBy('created_at', 'desc')
             ->select('cashouts.*');
+        $this->applyMonthRange($query, $request, 'cashouts.date');
 
         return DataTables::of($query)
             ->addColumn('debit_note_number', function(Cashout $cashout) {

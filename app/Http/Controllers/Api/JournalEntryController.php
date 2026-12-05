@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\JournalEntryStoreRequest;
 use App\Http\Resources\JournalEntryResource;
@@ -12,6 +13,8 @@ use Yajra\DataTables\Facades\DataTables;
 
 class JournalEntryController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function index()
     {
         $journalEntries = JournalEntry::where('number', 'like', "%".request('q')."%")
@@ -22,12 +25,16 @@ class JournalEntryController extends Controller
         return JournalEntryResource::collection($journalEntries);
     }
 
-    public function datatables()
+    public function datatables(Request $request)
     {
-        $journalEntry = JournalEntry::with('details.chartOfAccount')
-            ->orderBy('entry_date', 'desc')->get();
+        $this->validateMonthRange($request, ['status' => 'nullable|in:draft,posted']);
 
-        return DataTables::of($journalEntry)
+        $query = JournalEntry::with('details.chartOfAccount')
+            ->orderBy('entry_date', 'desc')
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')));
+        $this->applyMonthRange($query, $request, 'entry_date');
+
+        return DataTables::of($query->get())
                 ->make(true);
     }
 

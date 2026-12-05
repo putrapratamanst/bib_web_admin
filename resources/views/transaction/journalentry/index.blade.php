@@ -13,24 +13,28 @@
                 @endif
             </div>
         </div>
-        <?php /*<div class="card-body" style="background-color: #f8fafc; border-bottom: 1px solid #cbd5e1;">
-            <div>
-                <div class="row">
-                    <div class="col-lg-3 col-md-4">
-                        <div class="mb-0">
-                            <label for="contract_type" class="form-label">Placing Type</label>
-                            <select name="contract_type" id="contract_type" class="form-control select2">
-                                <option value="">All</option>
-                                @foreach($contractTypes as $contractType)
-                                    <option value="{{ $contractType->id }}">{{ $contractType->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+        <div class="card-body">
+            <div class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
+                <div class="col-6 col-lg-3">
+                    <label for="status-filter" class="form-label small text-muted mb-1">Status</label>
+                    <select class="form-select form-select-sm" id="status-filter">
+                        <option value="">All Status</option>
+                        <option value="draft">Draft</option>
+                        <option value="posted">Posted</option>
+                    </select>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <label for="from-month-filter" class="form-label small text-muted mb-1">Period (From – To Month)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="month" class="form-control" id="from-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
+                        <span class="input-group-text">–</span>
+                        <input type="month" class="form-control" id="to-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
                     </div>
                 </div>
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
+                </div>
             </div>
-        </div> */ ?>
-        <div class="card-body">
             <table class="table table-new table-hover table-striped table-bordered" id="journal-table">
                 <thead class="table-header">
                     <tr>
@@ -53,8 +57,14 @@
         var table = $('#journal-table').DataTable({
             processing: true,
             serverSide: true,
+            paging: false,
             ajax: {
                 url: "{{ route('api.journal-entries.datatables') }}",
+                data: function(d) {
+                    d.status = $('#status-filter').val();
+                    d.from_month = $('#from-month-filter').val();
+                    d.to_month = $('#to-month-filter').val();
+                }
             },
             columns: [
                 { 
@@ -77,6 +87,16 @@
                     }
                 }
             ]
+        });
+
+        $('#status-filter, #from-month-filter, #to-month-filter').on('change', function() {
+            table.ajax.reload();
+        });
+
+        $('#btn-reset-filter').on('click', function() {
+            $('#status-filter').val('');
+            $('#from-month-filter, #to-month-filter').val("{{ now()->format('Y-m') }}");
+            table.ajax.reload();
         });
     });
 </script>

@@ -12,6 +12,27 @@
             @endif
         </div>
         <div class="card-body">
+            <div class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
+                <div class="col-6 col-lg-3">
+                    <label for="status-filter" class="form-label small text-muted mb-1">Status</label>
+                    <select class="form-select form-select-sm" id="status-filter">
+                        <option value="">All Status</option>
+                        <option value="posted">Posted</option>
+                        <option value="void">Void</option>
+                    </select>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <label for="from-month-filter" class="form-label small text-muted mb-1">Period (From – To Month)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="month" class="form-control" id="from-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
+                        <span class="input-group-text">–</span>
+                        <input type="month" class="form-control" id="to-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
+                    </div>
+                </div>
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
+                </div>
+            </div>
             <table id="refundTable" class="table table-bordered table-hover">
                 <thead>
                     <tr>
@@ -33,10 +54,18 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
-        $('#refundTable').DataTable({
+        var table = $('#refundTable').DataTable({
             processing: true,
             serverSide: true,
-            ajax: "{{ route('api.refunds.datatables') }}",
+            paging: false,
+            ajax: {
+                url: "{{ route('api.refunds.datatables') }}",
+                data: function(d) {
+                    d.status = $('#status-filter').val();
+                    d.from_month = $('#from-month-filter').val();
+                    d.to_month = $('#to-month-filter').val();
+                }
+            },
             columns: [
                 { data: 'cash_bank_number', name: 'cash_bank_number', orderable: false },
                 { data: 'contact_name', name: 'contact_name', orderable: false },
@@ -71,6 +100,16 @@
                 }
             ],
             order: [[2, 'desc']]
+        });
+
+        $('#status-filter, #from-month-filter, #to-month-filter').on('change', function() {
+            table.ajax.reload();
+        });
+
+        $('#btn-reset-filter').on('click', function() {
+            $('#status-filter').val('');
+            $('#from-month-filter, #to-month-filter').val("{{ now()->format('Y-m') }}");
+            table.ajax.reload();
         });
 
         // Handle void button click

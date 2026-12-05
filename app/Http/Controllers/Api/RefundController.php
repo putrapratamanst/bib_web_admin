@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Controllers\Controller;
 use App\Models\CashBank;
 use App\Models\PaymentAllocation;
@@ -12,13 +13,19 @@ use Yajra\DataTables\Facades\DataTables;
 
 class RefundController extends Controller
 {
+    use FiltersByMonthRange;
+
     /**
      * Get datatables for refund list
      */
-    public function datatables()
+    public function datatables(Request $request)
     {
+        $this->validateMonthRange($request, ['status' => 'nullable|in:posted,void']);
+
         $query = PaymentAllocation::with(['cashBank.contact', 'cashBank.chartOfAccount'])
             ->where('type', 'refund')
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->whereHas('cashBank', fn ($q) => $this->applyMonthRange($q, $request, 'date'))
             ->orderBy('created_at', 'desc');
 
         return DataTables::eloquent($query)

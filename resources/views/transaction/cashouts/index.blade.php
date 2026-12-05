@@ -16,6 +16,36 @@
             </div>
         </div>
         <div class="card-body">
+            <div class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
+                <div class="col-6 col-lg-2">
+                    <label for="status-filter" class="form-label small text-muted mb-1">Status</label>
+                    <select class="form-select form-select-sm" id="status-filter">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="paid">Paid</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label for="currency-filter" class="form-label small text-muted mb-1">Currency</label>
+                    <select class="form-select form-select-sm" id="currency-filter">
+                        <option value="">All Currency</option>
+                        <option value="IDR">IDR</option>
+                        <option value="USD">USD</option>
+                    </select>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <label for="from-month-filter" class="form-label small text-muted mb-1">Period (From – To Month)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="month" class="form-control" id="from-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
+                        <span class="input-group-text">–</span>
+                        <input type="month" class="form-control" id="to-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
+                    </div>
+                </div>
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
+                </div>
+            </div>
             <table class="table table-new table-hover table-striped table-bordered" id="cashout-table">
                 <thead class="table-header">
                     <tr>
@@ -45,8 +75,15 @@
         var table = $('#cashout-table').DataTable({
             processing: true,
             serverSide: true,
+            paging: false,
             ajax: {
                 url: "{{ route('api.cashouts.datatables') }}",
+                data: function(d) {
+                    d.status = $('#status-filter').val();
+                    d.currency_code = $('#currency-filter').val();
+                    d.from_month = $('#from-month-filter').val();
+                    d.to_month = $('#to-month-filter').val();
+                }
             },
             columns: [
                 {
@@ -96,8 +133,17 @@
                     searchable: false
                 }
             ],
-            order: [[1, 'desc']], // Order by date desc
-            pageLength: 25
+            order: [[1, 'desc']] // Order by date desc
+        });
+
+        $('#status-filter, #currency-filter, #from-month-filter, #to-month-filter').on('change', function() {
+            table.ajax.reload();
+        });
+
+        $('#btn-reset-filter').on('click', function() {
+            $('#status-filter, #currency-filter').val('');
+            $('#from-month-filter, #to-month-filter').val("{{ now()->format('Y-m') }}");
+            table.ajax.reload();
         });
 
         function updatePrintSelectedState() {

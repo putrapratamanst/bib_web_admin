@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CashBankStoreRequest;
 use App\Http\Requests\CashBankUpdateRequest;
@@ -14,6 +15,8 @@ use Yajra\DataTables\Facades\DataTables;
 
 class CashBankController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function index()
     {
         $q = request('q');
@@ -29,10 +32,21 @@ class CashBankController extends Controller
         return CashBankResource::collection($cashBanks);
     }
 
-    public function datatables()
+    public function datatables(Request $request)
     {
-        $query = CashBank::with('contact', 'chartOfAccount', 'contraAccount')->orderBy('created_at', 'desc');
-            return DataTables::eloquent($query)
+        $this->validateMonthRange($request, [
+            'type' => 'nullable|in:receive,pay',
+            'status' => 'nullable|string',
+            'currency_code' => 'nullable|string|max:3',
+        ]);
+
+        $query = CashBank::with('contact', 'chartOfAccount', 'contraAccount')->orderBy('created_at', 'desc')
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->input('type')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->when($request->filled('currency_code'), fn ($q) => $q->where('currency_code', $request->input('currency_code')));
+        $this->applyMonthRange($query, $request, 'date');
+
+        return DataTables::eloquent($query)
             ->addColumn('contact_name', function (CashBank $cashBank){
                 return $cashBank->contact->display_name;
             })
