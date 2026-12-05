@@ -7,6 +7,11 @@
         $hasPostedAllocation = \App\Models\PaymentAllocation::where('cash_bank_id', $cashBank->id)
             ->where('status', 'posted')
             ->exists();
+        $totalAllocated = \App\Models\PaymentAllocation::where('cash_bank_id', $cashBank->id)
+            ->where('status', 'posted')
+            ->sum('allocation');
+        $totalAvailable = $cashBank->amount - $totalAllocated;
+        $isFullyAllocated = $totalAvailable <= 0;
         @endphp
         <div class="card-header">
             Cash & Bank Detail
@@ -75,6 +80,9 @@
                         @else
                         {{ $cashBank->status ?? '-' }}
                         @endif
+                        @if($isFullyAllocated)
+                        <span class="badge bg-secondary">Fully Allocated</span>
+                        @endif
                     </td>
                 </tr>
             </table>
@@ -89,11 +97,6 @@
                 <div class="card-body">
                     @php
                     // Match the API validation: include posted allocations to billings and cashouts.
-                    $totalAllocated = \App\Models\PaymentAllocation::where('cash_bank_id', $cashBank->id)
-                        ->where('status', 'posted')
-                        ->sum('allocation');
-                    $totalAvailable = $cashBank->amount - $totalAllocated;
-                    $isFullyAllocated = $totalAvailable <= 0;
                     $hasAdvance = \App\Models\PaymentAllocation::where('cash_bank_id', $cashBank->id)
                         ->where('type', 'advance')
                         ->where('status', 'posted')

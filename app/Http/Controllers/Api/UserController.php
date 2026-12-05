@@ -27,6 +27,7 @@ class UserController extends Controller
                 $badgeClass = match($user->role) {
                     'admin' => 'bg-primary',
                     'approver' => 'bg-success',
+                    'finance' => 'bg-info',
                     'user' => 'bg-secondary',
                     default => 'bg-info'
                 };

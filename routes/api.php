@@ -13,6 +13,7 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/account-category/select2', [\App\Http\Controllers\Api\AccountCategoryController::class, 'select2'])->name('api.account-categories.select2');
 
 
+Route::middleware('can:finance')->group(function () {
 Route::get('/chart-of-account', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'index'])->name('api.chart-of-accounts.index');
 //datatables
 Route::get('/chart-of-account/datatables', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'datatables'])->name('api.chart-of-accounts.datatables');
@@ -20,12 +21,15 @@ Route::get('/chart-of-account/select2', [\App\Http\Controllers\Api\ChartOfAccoun
 Route::post('/chart-of-account', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'store'])->name('api.chart-of-accounts.store');
 Route::get('/chart-of-account/{id}', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'show'])->name('api.chart-of-accounts.show');
 Route::put('/chart-of-account/{id}', [\App\Http\Controllers\Api\ChartOfAccountController::class, 'update'])->name('api.chart-of-accounts.update');
+});
 
 // User
+Route::middleware('can:admin')->group(function () {
 Route::get('/user/datatables', [\App\Http\Controllers\Api\UserController::class, 'datatables'])->name('api.users.datatables');
 Route::post('/user', [\App\Http\Controllers\Api\UserController::class, 'store'])->name('api.users.store');
 Route::put('/user/{id}', [\App\Http\Controllers\Api\UserController::class, 'update'])->name('api.users.update');
 Route::delete('/user/{id}', [\App\Http\Controllers\Api\UserController::class, 'destroy'])->name('api.users.destroy');
+});
 
 // Contact Group
 Route::get('/contact-group', [\App\Http\Controllers\Api\ContactGroupController::class, 'index'])->name('api.contact-groups.index');
@@ -70,6 +74,7 @@ Route::delete('/billing-address/{id}', [\App\Http\Controllers\Api\BillingAddress
 Route::post('/billing-address/{id}/set-primary', [\App\Http\Controllers\Api\BillingAddressController::class, 'setPrimary'])->name('api.billing-addresses.set-primary');
 
 // Cash Bank
+Route::middleware('can:finance')->group(function () {
 Route::get('/cash-bank', [\App\Http\Controllers\Api\CashBankController::class, 'index'])->name('api.cash-banks.index');
 Route::get('/cash-bank/datatables', [\App\Http\Controllers\Api\CashBankController::class, 'datatables'])->name('api.cash-banks.datatables');
 Route::get('/cash-bank/{id}', [\App\Http\Controllers\Api\CashBankController::class, 'show'])->name('api.cash-banks.show');
@@ -102,6 +107,7 @@ Route::get('/refunds/advance/{id}', [\App\Http\Controllers\Api\RefundController:
 Route::post('/refunds', [\App\Http\Controllers\Api\RefundController::class, 'store'])->name('api.refunds.store');
 Route::get('/refunds/{id}', [\App\Http\Controllers\Api\RefundController::class, 'show'])->name('api.refunds.show');
 Route::delete('/refunds/{id}', [\App\Http\Controllers\Api\RefundController::class, 'destroy'])->name('api.refunds.destroy');
+});
 
 // Contract
 Route::get('/contract', [\App\Http\Controllers\Api\ContractController::class, 'index'])->name('api.contracts.index');
@@ -128,6 +134,7 @@ Route::get('/contract/{contractId}/documents/{documentId}/download', [\App\Http\
 
 
 // Journal Entry
+Route::middleware('can:finance')->group(function () {
 Route::get('/journal-entry', [\App\Http\Controllers\Api\JournalEntryController::class, 'index'])->name('api.journal-entries.index');
 Route::get('/journal-entry/datatables', [\App\Http\Controllers\Api\JournalEntryController::class, 'datatables'])->name('api.journal-entries.datatables');
 Route::get('/journal-entry/generate-number', [\App\Http\Controllers\Api\JournalEntryController::class, 'generateNumber'])->name('api.journal-entries.generate-number');
@@ -168,9 +175,11 @@ Route::get('/cashout/{id}', [\App\Http\Controllers\Api\CashoutController::class,
 Route::put('/cashout/{id}', [\App\Http\Controllers\Api\CashoutController::class, 'update'])->name('api.cashouts.update');
 Route::post('/cashout/{id}/mark-paid', [\App\Http\Controllers\Api\CashoutController::class, 'markAsPaid'])->name('api.cashouts.mark-paid');
 Route::post('/cashout/{id}/mark-cancelled', [\App\Http\Controllers\Api\CashoutController::class, 'mark-cancelled'])->name('api.cashouts.mark-cancelled');
+});
 
 // report prefix
 Route::prefix('report')->group(function () {
+    Route::middleware('can:finance')->group(function () {
     Route::get('/console', [\App\Http\Controllers\Api\Report\ConsoleReportController::class, 'index'])->name('api.report.console.index');
     Route::get('/piutang', [\App\Http\Controllers\Api\Report\PiutangReportController::class, 'index'])->name('api.report.piutang.index');
     Route::get('/cashout', [\App\Http\Controllers\Api\Report\CashoutReportController::class, 'index'])->name('api.report.cashout.index');
@@ -186,6 +195,7 @@ Route::prefix('report')->group(function () {
     
     // Account Statement Report
     Route::get('/account-statement', [\App\Http\Controllers\Api\ReportController::class, 'accountStatement'])->name('api.reports.account-statement');
+    });
 
     // Renewal Notice Report
     Route::get('/renewal-notice', [\App\Http\Controllers\Api\ReportController::class, 'renewalNotice'])->name('api.reports.renewal-notice');

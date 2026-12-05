@@ -23,12 +23,21 @@
                             @endforeach
                         </select>
                     </div>
+                    <div class="col-lg-3 col-md-4">
+                        <label for="approval_status" class="form-label">Status</label>
+                        <select name="approval_status" id="approval_status" class="form-control" onchange="this.form.submit()">
+                            <option value="">All Status</option>
+                            @foreach(['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $status => $label)
+                                <option value="{{ $status }}" {{ request('approval_status') === $status ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
             </form>
         </div>
         <div class="card-body">
             @if($contracts->isEmpty())
-                <div class="alert alert-success mb-0"><i class="fas fa-check-circle me-2"></i>Tidak ada Contract yang membutuhkan approval.</div>
+                <div class="alert alert-success mb-0"><i class="fas fa-check-circle me-2"></i>Tidak ada Contract yang sesuai dengan filter.</div>
             @else
                 <div class="table-responsive">
                     <table class="table table-new table-hover table-striped table-bordered" id="approval-table">

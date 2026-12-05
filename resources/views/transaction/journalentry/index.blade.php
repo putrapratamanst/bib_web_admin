@@ -23,14 +23,7 @@
                         <option value="posted">Posted</option>
                     </select>
                 </div>
-                <div class="col-12 col-lg-5">
-                    <label for="from-month-filter" class="form-label small text-muted mb-1">Period (From – To Month)</label>
-                    <div class="input-group input-group-sm">
-                        <input type="month" class="form-control" id="from-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
-                        <span class="input-group-text">–</span>
-                        <input type="month" class="form-control" id="to-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
-                    </div>
-                </div>
+                @include('shared.grid-date-filters')
                 <div class="col-12 col-lg-2 d-grid">
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
                 </div>
@@ -62,8 +55,8 @@
                 url: "{{ route('api.journal-entries.datatables') }}",
                 data: function(d) {
                     d.status = $('#status-filter').val();
-                    d.from_month = $('#from-month-filter').val();
-                    d.to_month = $('#to-month-filter').val();
+                    d.start_date = $('#start-date-filter').val();
+                    d.end_date = $('#end-date-filter').val();
                 }
             },
             columns: [
@@ -89,13 +82,14 @@
             ]
         });
 
-        $('#status-filter, #from-month-filter, #to-month-filter').on('change', function() {
+        $('#status-filter, .grid-date-range-filter').on('change', function() {
             table.ajax.reload();
         });
 
         $('#btn-reset-filter').on('click', function() {
             $('#status-filter').val('');
-            $('#from-month-filter, #to-month-filter').val("{{ now()->format('Y-m') }}");
+            $('#start-date-filter').val("{{ now()->startOfMonth()->toDateString() }}");
+            $('#end-date-filter').val("{{ now()->endOfMonth()->toDateString() }}");
             table.ajax.reload();
         });
     });

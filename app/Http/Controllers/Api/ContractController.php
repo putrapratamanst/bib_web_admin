@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Requests\ContractStoreRequest;
 use App\Http\Resources\ContractResource;
 use App\Models\AutoMobileUnit;
@@ -11,11 +12,12 @@ use App\Models\Contract;
 use App\Models\CreditNote;
 use App\Models\PropertyUnit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Yajra\DataTables\Facades\DataTables;
 
 class ContractController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function index()
     {
         $contract = Contract::orderBy('id', 'asc')->get();
@@ -26,11 +28,9 @@ class ContractController extends Controller
 
     public function datatables(Request $request)
     {
-        $filters = $request->validate([
-            'from_month' => 'nullable|date_format:Y-m',
-            'to_month' => 'nullable|date_format:Y-m',
-        ]);
+        $this->validateMonthRange($request);
         $query = Contract::with(['contact', 'billingAddress'])->orderBy('created_at', 'desc');
+        $this->applyMonthRange($query, $request, 'created_at');
 
         $dataTable = DataTables::of($query)
             // ->orderColumn('created_at', function ($query, $order) {
@@ -42,21 +42,13 @@ class ContractController extends Controller
             ->addColumn('insured_name', function (Contract $c) {
                 return $c->billingAddress ? $c->billingAddress->name : ($c->contact ? $c->contact->display_name : '-');
             })
-            ->filter(function ($query) use ($request, $filters) {
+            ->filter(function ($query) use ($request) {
                 if ($request->has('contract_type') && $request->contract_type != '') {
                     $query->where('contract_type_id', $request->contract_type);
                 }
 
                 if ($request->has('status') && $request->status != '') {
                     $query->where('approval_status', $request->status);
-                }
-
-                if (!empty($filters['from_month'])) {
-                    $query->where('created_at', '>=', Carbon::createFromFormat('!Y-m', $filters['from_month']));
-                }
-
-                if (!empty($filters['to_month'])) {
-                    $query->where('created_at', '<=', Carbon::createFromFormat('!Y-m', $filters['to_month'])->endOfMonth());
                 }
 
                 $searchValue = $request->get('search')['value'] ?? null;

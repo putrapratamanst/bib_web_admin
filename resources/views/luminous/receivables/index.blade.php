@@ -15,6 +15,21 @@
         </div>
         <div class="card-body">
             @if(session('success')) <div class="alert alert-success">{{ session('success') }}</div> @endif
+            <form method="GET" class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
+                <div class="col-6 col-lg-2">
+                    <label for="insurance-type-filter" class="form-label small text-muted mb-1">Placing Type</label>
+                    <select name="insurance_type" class="form-select form-select-sm" id="insurance-type-filter">
+                        <option value="">All Types</option>
+                        @foreach($contractTypes as $contractType)
+                            <option value="{{ $contractType->id }}" @selected((string) request('insurance_type') === (string) $contractType->id)>{{ $contractType->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @include('shared.grid-date-filters')
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+                </div>
+            </form>
             <div class="table-responsive">
                 <table class="table table-new table-hover table-striped table-bordered">
                     <thead class="table-header">

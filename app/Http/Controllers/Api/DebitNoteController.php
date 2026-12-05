@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Requests\CreditNoteApprovalRequest;
 use App\Http\Resources\DebitNoteResource;
 use App\Models\Contract;
 use App\Models\DebitNote;
 use App\Models\DebitNoteDetail;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +18,8 @@ use Yajra\DataTables\Facades\DataTables;
 
 class DebitNoteController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function index()
     {
         $debitNotes = DebitNote::orderBy('id', 'asc')->get();
@@ -27,23 +29,20 @@ class DebitNoteController extends Controller
 
     public function datatables(Request $request)
     {
-        $request->validate([
-            'from_month' => 'nullable|date_format:Y-m',
-            'to_month' => 'nullable|date_format:Y-m',
-        ]);
-        $dateFrom = $request->input('from_month', now()->format('Y-m'));
-        $dateTo = $request->input('to_month', now()->format('Y-m'));
+        if (!$request->hasAny(['start_date', 'end_date'])) {
+            $currentMonth = now()->format('Y-m');
+            if (!$request->has('from_month')) {
+                $request->merge(['from_month' => $currentMonth]);
+            }
+            if (!$request->has('to_month')) {
+                $request->merge(['to_month' => $currentMonth]);
+            }
+        }
+        $this->validateMonthRange($request);
 
         $query = DebitNote::with(['contract.contractType', 'contract.billingAddress', 'contract.contact'])
             ->orderBy('created_at', 'desc');
-
-        if ($dateFrom) {
-            $query->whereDate('date', '>=', Carbon::createFromFormat('!Y-m', $dateFrom)->startOfMonth()->toDateString());
-        }
-
-        if ($dateTo) {
-            $query->whereDate('date', '<=', Carbon::createFromFormat('!Y-m', $dateTo)->endOfMonth()->toDateString());
-        }
+        $this->applyMonthRange($query, $request, 'date');
 
         // Apply filters
         if ($request->filled('status')) {

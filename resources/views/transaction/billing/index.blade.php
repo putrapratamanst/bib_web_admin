@@ -25,21 +25,12 @@
                     </select>
                 </div>
                 <div class="col-6 col-lg-3">
-                    <label for="billing-insurance-type-filter" class="form-label small text-muted mb-1">Insurance Type</label>
+                    <label for="billing-insurance-type-filter" class="form-label small text-muted mb-1">Placing Type</label>
                     <select class="form-select form-select-sm" id="billing-insurance-type-filter">
                         <option value="">All Types</option>
                     </select>
                 </div>
-                <div class="col-12 col-lg-4">
-                    <label for="billing-from-month-filter" class="form-label small text-muted mb-1">Period (From – To Month)</label>
-                    <div class="input-group input-group-sm">
-                        <input type="month" class="form-control" id="billing-from-month-filter" lang="en-CA"
-                            value="{{ now()->format('Y-m') }}">
-                        <span class="input-group-text">–</span>
-                        <input type="month" class="form-control" id="billing-to-month-filter" lang="en-CA"
-                            value="{{ now()->format('Y-m') }}">
-                    </div>
-                </div>
+                @include('shared.grid-date-filters')
                 <div class="col-12 col-lg-2 d-grid">
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
                 </div>
@@ -81,8 +72,8 @@
                     d.disable_pagination = true;
                     d.status = $('#billing-status-filter').val();
                     d.insurance_type = $('#billing-insurance-type-filter').val();
-                    d.from_month = $('#billing-from-month-filter').val();
-                    d.to_month = $('#billing-to-month-filter').val();
+                    d.start_date = $('#start-date-filter').val();
+                    d.end_date = $('#end-date-filter').val();
                 }
             },
             columns: [
@@ -157,14 +148,15 @@
             }
         });
 
-        $('#billing-status-filter, #billing-insurance-type-filter, #billing-from-month-filter, #billing-to-month-filter')
+        $('#billing-status-filter, #billing-insurance-type-filter, .grid-date-range-filter')
             .on('change', function() {
                 table.ajax.reload();
             });
 
         $('#btn-reset-filter').on('click', function() {
             $('#billing-status-filter, #billing-insurance-type-filter').val('');
-            $('#billing-from-month-filter, #billing-to-month-filter').val("{{ now()->format('Y-m') }}");
+            $('#start-date-filter').val("{{ now()->startOfMonth()->toDateString() }}");
+            $('#end-date-filter').val("{{ now()->endOfMonth()->toDateString() }}");
             table.ajax.reload();
         });
 

@@ -3,19 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Http\Requests\CreditNoteApprovalRequest;
 use App\Http\Requests\CreditNoteStoreRequest;
 use App\Http\Resources\CreditNoteResource;
 use App\Models\CreditNote;
 use App\Models\DebitNoteBilling;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Yajra\DataTables\Facades\DataTables;
 
 class CreditNoteController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function index()
     {
         $creditNotes = CreditNote::orderBy('id', 'asc')->get();
@@ -25,12 +27,16 @@ class CreditNoteController extends Controller
 
     public function datatables(Request $request)
     {
-        $request->validate([
-            'from_month' => 'nullable|date_format:Y-m',
-            'to_month' => 'nullable|date_format:Y-m',
-        ]);
-        $dateFrom = $request->input('from_month', now()->format('Y-m'));
-        $dateTo = $request->input('to_month', now()->format('Y-m'));
+        if (!$request->hasAny(['start_date', 'end_date'])) {
+            $currentMonth = now()->format('Y-m');
+            if (!$request->has('from_month')) {
+                $request->merge(['from_month' => $currentMonth]);
+            }
+            if (!$request->has('to_month')) {
+                $request->merge(['to_month' => $currentMonth]);
+            }
+        }
+        $this->validateMonthRange($request);
 
         $query = CreditNote::with([
             'contract.contractType', 
@@ -39,16 +45,7 @@ class CreditNoteController extends Controller
             'debitNote',
             'billing'
         ])->orderBy('created_at', 'desc');
-
-        if ($dateFrom) {
-            $query->whereDate('date', '>=', Carbon::createFromFormat('!Y-m', $dateFrom)
-                ->startOfMonth()->toDateString());
-        }
-
-        if ($dateTo) {
-            $query->whereDate('date', '<=', Carbon::createFromFormat('!Y-m', $dateTo)
-                ->endOfMonth()->toDateString());
-        }
+        $this->applyMonthRange($query, $request, 'date');
 
         // Apply filters
         if ($request->filled('status')) {

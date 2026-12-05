@@ -14,6 +14,12 @@
         <div class="card-body">
             @if(session('success')) <div class="alert alert-success">{{ session('success') }}</div> @endif
             @if($errors->any()) <div class="alert alert-danger">{{ $errors->first() }}</div> @endif
+            <form method="GET" class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
+                @include('shared.grid-date-filters')
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+                </div>
+            </form>
             <div class="table-responsive">
                 <table class="table table-new table-hover table-striped table-bordered" id="luminous-invoices-table">
                     <thead class="table-header">

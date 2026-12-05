@@ -3,22 +3,22 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use App\Models\DebitNoteBilling;
 use App\Models\Cashout;
 use App\Models\CreditNote;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Yajra\DataTables\Facades\DataTables;
 
 class DebitNoteBillingController extends Controller
 {
+    use FiltersByMonthRange;
+
     public function datatables(Request $request)
     {
-        $request->validate([
+        $this->validateMonthRange($request, [
             'status' => 'nullable|string',
             'insurance_type' => 'nullable|integer|exists:contract_types,id',
-            'from_month' => 'nullable|date_format:Y-m',
-            'to_month' => 'nullable|date_format:Y-m',
         ]);
 
         $query = DebitNoteBilling::with([
@@ -39,15 +39,7 @@ class DebitNoteBillingController extends Controller
             });
         }
 
-        if ($request->filled('from_month')) {
-            $query->whereDate('date', '>=', Carbon::createFromFormat('!Y-m', $request->input('from_month'))
-                ->startOfMonth()->toDateString());
-        }
-
-        if ($request->filled('to_month')) {
-            $query->whereDate('date', '<=', Carbon::createFromFormat('!Y-m', $request->input('to_month'))
-                ->endOfMonth()->toDateString());
-        }
+        $this->applyMonthRange($query, $request, 'date');
 
         $dataTable = DataTables::of($query)
             ->addColumn('number', function (DebitNoteBilling $billing) {

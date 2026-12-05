@@ -30,11 +30,16 @@ class CashoutController extends Controller
         $this->validateMonthRange($request, [
             'status' => 'nullable|in:pending,paid,cancelled',
             'currency_code' => 'nullable|string|max:3',
+            'contract_type_id' => 'nullable|integer|exists:contract_types,id',
         ]);
 
         $query = Cashout::with(['debitNote.contract.contact', 'insurance'])
             ->when($request->filled('status'), fn ($q) => $q->where('cashouts.status', $request->input('status')))
             ->when($request->filled('currency_code'), fn ($q) => $q->where('cashouts.currency_code', $request->input('currency_code')))
+            ->when($request->filled('contract_type_id'), fn ($q) => $q->whereHas(
+                'debitNote.contract',
+                fn ($contract) => $contract->where('contract_type_id', $request->input('contract_type_id'))
+            ))
             ->orderBy('created_at', 'desc')
             ->select('cashouts.*');
         $this->applyMonthRange($query, $request, 'cashouts.date');

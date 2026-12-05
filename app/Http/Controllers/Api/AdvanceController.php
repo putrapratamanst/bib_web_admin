@@ -20,13 +20,21 @@ class AdvanceController extends Controller
      */
     public function datatables(Request $request)
     {
-        $this->validateMonthRange($request, ['status' => 'nullable|in:posted,void']);
+        $this->validateMonthRange($request, [
+            'status' => 'nullable|in:posted,void',
+            'start_date' => 'nullable|date_format:Y-m-d',
+            'end_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date',
+        ]);
 
         $query = PaymentAllocation::with(['cashBank.contact', 'cashBank.chartOfAccount'])
             ->where('type', 'advance')
             ->whereNull('debit_note_id')
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
-            ->whereHas('cashBank', fn ($q) => $this->applyMonthRange($q, $request, 'date'))
+            ->whereHas('cashBank', function ($q) use ($request) {
+                $this->applyMonthRange($q, $request, 'date')
+                    ->when($request->filled('start_date'), fn ($q) => $q->whereDate('date', '>=', $request->input('start_date')))
+                    ->when($request->filled('end_date'), fn ($q) => $q->whereDate('date', '<=', $request->input('end_date')));
+            })
             ->orderBy('created_at', 'desc');
 
         return DataTables::eloquent($query)

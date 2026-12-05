@@ -32,6 +32,7 @@
                                 <option value=""></option>
                                 <option value="admin">Admin</option>
                                 <option value="approver">Approver</option>
+                                <option value="finance">Finance</option>
                                 <!-- <option value="user">User</option> -->
                             </select>
                         </div>

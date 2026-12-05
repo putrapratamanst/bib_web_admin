@@ -13,7 +13,7 @@
         </div>
         <div class="card-body">
             <div class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
-                <div class="col-6 col-lg-3">
+                <div class="col-6 col-lg-2">
                     <label for="status-filter" class="form-label small text-muted mb-1">Status</label>
                     <select class="form-select form-select-sm" id="status-filter">
                         <option value="">All Status</option>
@@ -21,13 +21,13 @@
                         <option value="void">Void</option>
                     </select>
                 </div>
-                <div class="col-12 col-lg-5">
-                    <label for="from-month-filter" class="form-label small text-muted mb-1">Period (From – To Month)</label>
-                    <div class="input-group input-group-sm">
-                        <input type="month" class="form-control" id="from-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
-                        <span class="input-group-text">–</span>
-                        <input type="month" class="form-control" id="to-month-filter" lang="en-CA" value="{{ now()->format('Y-m') }}">
-                    </div>
+                <div class="col-6 col-lg-2">
+                    <label for="start-date-filter" class="form-label small text-muted mb-1">Date From</label>
+                    <input type="date" class="form-control form-control-sm" id="start-date-filter" value="{{ request('start_date', now()->startOfMonth()->toDateString()) }}">
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label for="end-date-filter" class="form-label small text-muted mb-1">Date To</label>
+                    <input type="date" class="form-control form-control-sm" id="end-date-filter" value="{{ request('end_date', now()->endOfMonth()->toDateString()) }}">
                 </div>
                 <div class="col-12 col-lg-2 d-grid">
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
@@ -62,8 +62,8 @@
                 url: "{{ route('api.advances.datatables') }}",
                 data: function(d) {
                     d.status = $('#status-filter').val();
-                    d.from_month = $('#from-month-filter').val();
-                    d.to_month = $('#to-month-filter').val();
+                    d.start_date = $('#start-date-filter').val();
+                    d.end_date = $('#end-date-filter').val();
                 }
             },
             columns: [
@@ -114,13 +114,14 @@
             ]
         });
 
-        $('#status-filter, #from-month-filter, #to-month-filter').on('change', function() {
+        $('#status-filter, #start-date-filter, #end-date-filter').on('change', function() {
             table.ajax.reload();
         });
 
         $('#btn-reset-filter').on('click', function() {
             $('#status-filter').val('');
-            $('#from-month-filter, #to-month-filter').val("{{ now()->format('Y-m') }}");
+            $('#start-date-filter').val("{{ now()->startOfMonth()->toDateString() }}");
+            $('#end-date-filter').val("{{ now()->endOfMonth()->toDateString() }}");
             table.ajax.reload();
         });
     });

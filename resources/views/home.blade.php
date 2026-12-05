@@ -3,6 +3,7 @@
 @section('title', 'Dashboard')
 
 @section('content')
+@php($canAccessFinance = auth()->user()->role === 'admin' || auth()->user()->role === 'finance')
 <div class="container">
     <!-- Welcome Header -->
     <div class="row mb-4">
@@ -34,6 +35,7 @@
                 </div>
             </div>
         </div>
+        @if($canAccessFinance)
         <div class="col-md-4">
             <div class="card border-start border-warning border-4">
                 <div class="card-body">
@@ -50,6 +52,7 @@
                 </div>
             </div>
         </div>
+        @endif
         <!-- <div class="col-md-3">
             <div class="card border-start border-success border-4">
                 <div class="card-body">
@@ -66,6 +69,7 @@
                 </div>
             </div>
         </div> -->
+        @if($canAccessFinance)
         <div class="col-md-4">
             <div class="card border-start border-success border-4">
                 <div class="card-body">
@@ -82,6 +86,7 @@
                 </div>
             </div>
         </div>
+        @endif
         <div class="col-md-4">
             <div class="card border-start border-info border-4">
                 <div class="card-body">
@@ -147,14 +152,18 @@
                         </div>
                         @endif
                         <div class="col-md-6">
+                            @if($canAccessFinance)
                             <a href="{{ route('transaction.debit-notes.create') }}" class="btn btn-outline-success w-100">
                                 <i class="fas fa-file-invoice me-2"></i>New Debit Note
                             </a>
+                            @endif
                         </div>
                         <div class="col-md-6">
+                            @if($canAccessFinance)
                             <a href="{{ route('transaction.cash-banks.create') }}" class="btn btn-outline-info w-100">
                                 <i class="fas fa-dollar-sign me-2"></i>New Cash/Bank
                             </a>
+                            @endif
                         </div>
                         <div class="col-md-6">
                             <a href="{{ route('master.contacts.create') }}" class="btn btn-outline-warning w-100">
@@ -199,6 +208,7 @@
         </div>
     </div>
 
+    @if($canAccessFinance)
     <!-- Reports Section -->
     <div class="row">
         <div class="col-12">
@@ -270,6 +280,7 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 </div>
 
@@ -293,6 +304,7 @@ function loadDashboardStats() {
         }
     });
 
+    @if($canAccessFinance)
     // Load Pending Cashouts
     $.ajax({
         url: "{{ route('api.cashouts.datatables') }}",
@@ -302,6 +314,7 @@ function loadDashboardStats() {
             $('#pendingCashouts').text(response.recordsTotal || 0);
         }
     });
+    @endif
 
     // Load Total Clients
     $.ajax({
@@ -313,6 +326,7 @@ function loadDashboardStats() {
         }
     });
 
+    @if($canAccessFinance)
     // Load Pending Approvals (Debit Notes and Credit Notes)
     $.ajax({
         url: "{{ route('api.debit-notes.datatables') }}",
@@ -337,6 +351,7 @@ function loadDashboardStats() {
             });
         }
     });
+    @endif
 
     // Placeholder for Outstanding Debit
     $('#outstandingDebit').text('IDR 0');

@@ -24,10 +24,11 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::prefix('master')->group(function () {
-    // Chart of Account
-    Route::get('/chart-of-accounts', [\App\Http\Controllers\Master\ChartOfAccountController::class, 'index'])->name('master.chart-of-accounts.index');
-    Route::get('/chart-of-accounts/create', [\App\Http\Controllers\Master\ChartOfAccountController::class, 'create'])->name('master.chart-of-accounts.create');
-    Route::get('/chart-of-accounts/{id}/edit', [\App\Http\Controllers\Master\ChartOfAccountController::class, 'edit'])->name('master.chart-of-accounts.edit');
+    Route::middleware('can:finance')->group(function () {
+        Route::get('/chart-of-accounts', [\App\Http\Controllers\Master\ChartOfAccountController::class, 'index'])->name('master.chart-of-accounts.index');
+        Route::get('/chart-of-accounts/create', [\App\Http\Controllers\Master\ChartOfAccountController::class, 'create'])->name('master.chart-of-accounts.create');
+        Route::get('/chart-of-accounts/{id}/edit', [\App\Http\Controllers\Master\ChartOfAccountController::class, 'edit'])->name('master.chart-of-accounts.edit');
+    });
 
     // Contact Group
     Route::get('/contact-groups', [\App\Http\Controllers\Master\ContactGroupController::class, 'index'])->name('master.contact-groups.index');
@@ -49,13 +50,16 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('/currencies', \App\Http\Controllers\Master\CurrencyController::class, ['as' => 'master']);
 
     // User
+    Route::middleware('can:admin')->group(function () {
     Route::get('/users', [\App\Http\Controllers\Master\UserController::class, 'index'])->name('master.users.index');
     Route::get('/users/create', [\App\Http\Controllers\Master\UserController::class, 'create'])->name('master.users.create');
     Route::get('/users/{id}/edit', [\App\Http\Controllers\Master\UserController::class, 'edit'])->name('master.users.edit');
+    });
 });
 
 // route group transaction
 Route::prefix('transaction')->group(function () {
+    Route::middleware('can:finance')->group(function () {
     Route::get('/cash-banks', [\App\Http\Controllers\Transaction\CashBankController::class, 'index'])->name('transaction.cash-banks.index');
     Route::post('/cash-banks/import/preview', [\App\Http\Controllers\Transaction\CashBankController::class, 'importPreview'])->name('transaction.cash-banks.import-preview');
     Route::post('/cash-banks/import', [\App\Http\Controllers\Transaction\CashBankController::class, 'import'])->name('transaction.cash-banks.import');
@@ -63,6 +67,7 @@ Route::prefix('transaction')->group(function () {
     Route::get('/cash-banks/{id}', [\App\Http\Controllers\Transaction\CashBankController::class, 'show'])->name('transaction.cash-banks.show');
     Route::get('/cash-banks/{id}/edit', [\App\Http\Controllers\Transaction\CashBankController::class, 'edit'])->name('transaction.cash-banks.edit');
     Route::get('/cash-banks/{id}/print', [\App\Http\Controllers\Transaction\CashBankController::class, 'print'])->name('transaction.cash-banks.print');
+    });
 
     // Contract
     Route::get('/contracts', [\App\Http\Controllers\Transaction\ContractController::class, 'index'])->name('transaction.contracts.index');
@@ -72,6 +77,7 @@ Route::prefix('transaction')->group(function () {
     Route::get('/contracts/add-unit/automobile/{id} ', [\App\Http\Controllers\Transaction\ContractController::class, 'showAddUnit'])->name('transaction.contracts.show-add-unit');
     Route::get('/contracts/add-unit/property/{id} ', [\App\Http\Controllers\Transaction\ContractController::class, 'showAddProperty'])->name('transaction.contracts.show-add-property');
 
+    Route::middleware('can:finance')->group(function () {
     // Journal Entry
     Route::get('/journal-entries', [\App\Http\Controllers\Transaction\JournalEntryController::class, 'index'])->name('transaction.journal-entries.index');
     Route::get('/journal-entries/create', [\App\Http\Controllers\Transaction\JournalEntryController::class, 'create'])->name('transaction.journal-entries.create');
@@ -178,6 +184,7 @@ Route::prefix('transaction')->group(function () {
     Route::get('/cashouts/{id}', [\App\Http\Controllers\Transaction\CashoutController::class, 'show'])->name('transaction.cashouts.show');
     Route::post('/cashouts/{id}/mark-paid', [\App\Http\Controllers\Transaction\CashoutController::class, 'markAsPaid'])->name('transaction.cashouts.mark-paid');
     Route::post('/cashouts/{id}/mark-cancelled', [\App\Http\Controllers\Transaction\CashoutController::class, 'markAsCancelled'])->name('transaction.cashouts.mark-cancelled');
+    });
 });
 
 Route::middleware(['auth', 'can:luminous'])->prefix('luminous')->name('luminous.')->group(function () {
@@ -194,6 +201,7 @@ Route::middleware(['auth', 'can:luminous'])->prefix('luminous')->name('luminous.
 
 
 Route::prefix('report')->group(function () {
+    Route::middleware('can:finance')->group(function () {
     Route::get('/balance', App\Livewire\Report\Balance\Index::class)->name('report.balance.index');
     Route::get('/profit-and-loss', App\Livewire\Report\ProfitAndLoss\Index::class)->name('report.profitandloss.index');
     Route::get('/cash-flow', App\Livewire\Report\CashFlow\Index::class)->name('report.cashflow.index');
@@ -216,6 +224,7 @@ Route::prefix('report')->group(function () {
     
     // Account Statement Report
     Route::get('/account-statement', [\App\Http\Controllers\Report\AccountStatementController::class, 'index'])->name('report.account-statement.index');
+    });
 
     // Renewal Notice Report
     Route::get('/renewal-notice', [\App\Http\Controllers\Report\ReportController::class, 'renewalNotice'])->name('report.renewal-notice.index');

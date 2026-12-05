@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contact;
+use App\Models\ContractType;
 use App\Models\Currency;
 use App\Models\DebitNoteBilling;
 use App\Models\LuminousInvoice;
 use App\Models\LuminousPayment;
 use App\Services\LuminousReceivableService;
+use App\Http\Controllers\Concerns\FiltersByMonthRange;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,20 +18,35 @@ use Illuminate\Validation\ValidationException;
 
 class LuminousController extends Controller
 {
-    public function index()
+    use FiltersByMonthRange;
+
+    public function index(Request $request)
     {
+        $this->validateMonthRange($request);
+        $query = LuminousInvoice::latest('date');
+        $this->applyMonthRange($query, $request, 'date');
+
         return view('luminous.index', [
-            'invoices' => LuminousInvoice::latest('date')->paginate(20),
+            'invoices' => $query->paginate(20)->withQueryString(),
         ]);
     }
 
-    public function receivables()
+    public function receivables(Request $request)
     {
-        $billings = DebitNoteBilling::with(['debitNote.contact', 'debitNote.contract'])
-            ->latest('date')
-            ->paginate(25);
+        $this->validateMonthRange($request, [
+            'insurance_type' => 'nullable|integer|exists:contract_types,id',
+        ]);
+        $query = DebitNoteBilling::with(['debitNote.contact', 'debitNote.contract'])
+            ->latest('date');
+        $this->applyMonthRange($query, $request, 'date');
+        $query->when($request->filled('insurance_type'), fn ($q) => $q->whereHas(
+            'debitNote.contract',
+            fn ($contract) => $contract->where('contract_type_id', $request->input('insurance_type'))
+        ));
+        $billings = $query->paginate(25)->withQueryString();
+        $contractTypes = ContractType::orderBy('name')->get(['id', 'name']);
 
-        return view('luminous.receivables.index', compact('billings'));
+        return view('luminous.receivables.index', compact('billings', 'contractTypes'));
     }
 
     public function createReceivable()

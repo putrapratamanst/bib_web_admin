@@ -43,6 +43,7 @@ class PaymentAllocationController extends Controller
         $this->validateMonthRange($request, [
             'type' => 'nullable|in:receive,pay',
             'currency_code' => 'nullable|string|max:3',
+            'status' => 'nullable|in:available,fully_allocated,advance_applied,advance_payment',
         ]);
 
         // Cash banks and posted advances are listed together; an advance row carries its own amount/balance.
@@ -87,6 +88,36 @@ class PaymentAllocationController extends Controller
             ->fromSub($cashBanks->unionAll($advances), 'rows')
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->input('type')))
             ->when($request->filled('currency_code'), fn ($q) => $q->where('currency_code', $request->input('currency_code')))
+            ->when($request->filled('status'), function ($q) use ($request) {
+                $status = $request->input('status');
+
+                if ($status === 'advance_payment') {
+                    $q->where('source', 'advance');
+                } elseif ($status === 'advance_applied') {
+                    $q->where('source', 'cash_bank')
+                        ->whereExists(function ($subquery) {
+                            $subquery->selectRaw('1')
+                                ->from('payment_allocations')
+                                ->whereColumn('payment_allocations.cash_bank_id', 'rows.id')
+                                ->where('payment_allocations.type', 'advance')
+                                ->where('payment_allocations.status', 'posted');
+                        });
+                } else {
+                    $q->where('source', 'cash_bank')
+                        ->whereNotExists(function ($subquery) {
+                            $subquery->selectRaw('1')
+                                ->from('payment_allocations')
+                                ->whereColumn('payment_allocations.cash_bank_id', 'rows.id')
+                                ->where('payment_allocations.type', 'advance')
+                                ->where('payment_allocations.status', 'posted');
+                        })
+                        ->whereRaw(
+                            '(rows.amount - COALESCE((SELECT SUM(payment_allocations.allocation) FROM payment_allocations WHERE payment_allocations.cash_bank_id = rows.id AND payment_allocations.status = ?), 0)) ' .
+                                ($status === 'fully_allocated' ? '<=' : '>') . ' 0',
+                            ['posted']
+                        );
+                }
+            })
             ->orderBy('created_at', 'desc');
         $this->applyMonthRange($query, $request, 'date');
 

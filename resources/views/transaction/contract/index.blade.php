@@ -38,16 +38,7 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-12 col-lg-4">
-                        <label for="from_month" class="form-label small text-muted mb-1">Period (From – To Month)</label>
-                        <div class="input-group input-group-sm">
-                            <input type="month" name="from_month" id="from_month" class="form-control" lang="en-CA"
-                                value="{{ now()->format('Y-m') }}">
-                            <span class="input-group-text">–</span>
-                            <input type="month" name="to_month" id="to_month" class="form-control" lang="en-CA"
-                                value="{{ now()->format('Y-m') }}">
-                        </div>
-                    </div>
+                    @include('shared.grid-date-filters')
                     <div class="col-12 col-lg-2 d-grid">
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-reset-filter">Reset</button>
                     </div>
@@ -88,8 +79,8 @@
                     d.disable_pagination = true;
                     d.contract_type = $('#contract_type').val();
                     d.status = $('#status').val();
-                    d.from_month = $('#from_month').val();
-                    d.to_month = $('#to_month').val();
+                    d.start_date = $('#start-date-filter').val();
+                    d.end_date = $('#end-date-filter').val();
                 },
             },
             columns: [{
@@ -170,23 +161,14 @@
             ]
         });
 
-        $('#contract_type, #status, #from_month, #to_month').on('change', function() {
-            var fromMonth = $('#from_month')[0];
-            var toMonth = $('#to_month')[0];
-            if (!fromMonth.checkValidity()) {
-                fromMonth.reportValidity();
-                return;
-            }
-            if (!toMonth.checkValidity()) {
-                toMonth.reportValidity();
-                return;
-            }
+        $('#contract_type, #status, .grid-date-range-filter').on('change', function() {
             table.draw();
         });
 
         $('#btn-reset-filter').on('click', function() {
             $('#contract_type, #status').val('');
-            $('#from_month, #to_month').val("{{ now()->format('Y-m') }}");
+            $('#start-date-filter').val("{{ now()->startOfMonth()->toDateString() }}");
+            $('#end-date-filter').val("{{ now()->endOfMonth()->toDateString() }}");
             table.draw();
         });
     });

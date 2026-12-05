@@ -9,6 +9,15 @@
                     <h3 class="card-title">Debit Note Billings</h3>
                 </div>
                 <div class="card-body">
+                    <div class="row g-2 align-items-end p-3 mb-3 rounded border bg-light mx-0">
+                        <div class="col-6 col-lg-2">
+                            <label for="placing-type-filter" class="form-label small text-muted mb-1">Placing Type</label>
+                            <select class="form-select form-select-sm" id="placing-type-filter">
+                                <option value="">All Types</option>
+                            </select>
+                        </div>
+                        @include('shared.grid-date-filters')
+                    </div>
                     <table id="debitNoteBillingsTable" class="table table-bordered table-striped">
                         <thead>
                             <tr>
@@ -39,7 +48,12 @@ $(document).ready(function() {
         serverSide: true,
         ajax: {
             url: "{{ route('api.debit-note-billings.datatables') }}",
-            type: 'GET'
+            type: 'GET',
+            data: function(d) {
+                d.insurance_type = $('#placing-type-filter').val();
+                d.start_date = $('#start-date-filter').val();
+                d.end_date = $('#end-date-filter').val();
+            }
         },
         columns: [
             { data: 'contract_number', name: 'contract_number' },
@@ -56,6 +70,22 @@ $(document).ready(function() {
         responsive: true,
         lengthChange: false,
         autoWidth: false,
+    });
+
+    $.get("{{ route('api.contract-types.index') }}")
+        .done(function(types) {
+            types.forEach(function(type) {
+                $('#placing-type-filter').append(
+                    $('<option>', { value: type.id, text: type.name })
+                );
+            });
+        })
+        .fail(function() {
+            console.error('Failed to load Placing types for debit note billings filter.');
+        });
+
+    $('#placing-type-filter, .grid-date-range-filter').on('change', function() {
+        $('#debitNoteBillingsTable').DataTable().ajax.reload();
     });
 });
 
